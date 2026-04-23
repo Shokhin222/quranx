@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <title>QuranX</title>
+  <style>
+    :root{--bg:#000;--panel:rgba(255,255,255,.08);--line:rgba(255,255,255,.10);--text:#f6f8fc;--muted:#9eabba;--ease:cubic-bezier(.22,.92,.28,1)}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent} html,body{margin:0;height:100%;background:#000;color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    body{overflow:hidden} button{font:inherit} #app{height:100%;display:flex;flex-direction:column}
+    .screen{flex:1;overflow:auto;padding:18px 16px 160px;background:#000;scroll-behavior:smooth}
+    .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.topbar h1{margin:0;font-size:28px}
+    .chip{padding:8px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--muted)}
+    .topcard,.section,.album,.mix-card,.nav,.mini-player{background:rgba(6,10,16,.62);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+    .topcard{display:flex;gap:14px;padding:14px;border:1px solid var(--line);border-radius:24px;margin-bottom:16px}
+    .topcard img{width:92px;height:92px;border-radius:20px;object-fit:cover}.eyebrow{font-size:12px;color:var(--muted)}.title{font-size:22px;font-weight:800;line-height:1.1}.sub{font-size:14px;color:#d5dce5}
+    .row{display:flex;gap:10px;overflow:auto;padding-bottom:4px}.album{min-width:96px;max-width:96px;border:1px solid var(--line);border-radius:22px;padding:10px 8px;color:inherit;text-align:center}.album img{width:68px;height:68px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 8px;box-shadow:0 6px 18px rgba(0,0,0,.28)}.album .name{font-size:12px;font-weight:700;line-height:1.2;margin-top:4px}.album .desc{font-size:10px;color:var(--muted);margin-top:4px}
+    .section-title{display:flex;justify-content:space-between;align-items:flex-end;margin:18px 0 10px}.section-title h2{margin:0;font-size:18px}.section-title span{font-size:12px;color:var(--muted)}
+    .general-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.section{border:1px solid var(--line);border-radius:18px;padding:12px}.mix-card{min-width:170px;text-align:left;color:inherit}
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.98);transform:translateX(100%);transition:.32s var(--ease);z-index:20;display:flex;flex-direction:column}.overlay.open{transform:translateX(0)}
+    .overlay-header{padding:16px;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:center}.overlay-header img{width:88px;height:88px;border-radius:22px;object-fit:cover}.overlay-actions{display:flex;gap:10px;margin-top:8px}
+    .btn{border:none;border-radius:999px;padding:11px 16px;background:white;color:#0a1018;font-weight:700}.btn.secondary{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+    .list{padding:12px 12px 130px;overflow:auto}
+    .rowbtn{display:grid;grid-template-columns:38px 1fr 26px;gap:10px;align-items:center;padding:10px;border-radius:16px;background:transparent;border:1px solid transparent;color:inherit;width:100%;text-align:left}.rowbtn:hover,.rowbtn:active{background:var(--panel);border-color:var(--line)}
+    .num{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.07);display:grid;place-items:center;font-size:12px;font-weight:800;color:#dfe6ee}.s-title{font-size:14px;font-weight:700}.s-sub{font-size:12px;color:var(--muted)}
+    .player-sheet{position:fixed;inset:0;z-index:30;padding:0;transform:translateY(100%);transition:transform .52s cubic-bezier(.22,.92,.28,1);touch-action:auto;will-change:transform}.player-sheet.open{transform:translateY(0)}
+    .player-wrap{position:relative;width:100%;height:100%;overflow:hidden;background:#09111b}.bgvideo,.bgover,.bgplain{position:absolute;inset:0;pointer-events:none}.bgvideo{width:100%;height:100%;object-fit:cover;filter:brightness(.52) saturate(.92);display:none}.bgvideo.show{display:block}.bgplain{background:radial-gradient(circle at top,#111827 0,#090d14 42%,#04060a 100%)}.bgover{background:linear-gradient(180deg,rgba(5,8,12,.14),rgba(5,8,12,.38),rgba(5,8,12,.74) 62%,rgba(5,8,12,.92))}
+    .player-content{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}.drag{width:44px;height:5px;border-radius:999px;background:rgba(255,255,255,.28);margin:2px auto 12px}
+    .sheet-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.sheet-top .small{font-size:12px;color:var(--muted)}.closex{width:28px;height:28px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--text)}
+    .player-head{display:flex;gap:12px;align-items:center;margin-top:auto}.player-head img{width:64px;height:64px;border-radius:18px;object-fit:cover}.player-title{font-size:24px;font-weight:800;line-height:1.05}.player-sub{font-size:13px;color:#dbe1e8;margin-top:4px}
+    .progress-block{margin:14px 0 10px}.time-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px}
+    input[type=range]{-webkit-appearance:none;appearance:none;width:100%;background:transparent} input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:rgba(255,255,255,.18)} input[type=range]::-moz-range-track{height:4px;border-radius:999px;background:rgba(255,255,255,.18)} input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;margin-top:-5px;width:14px;height:14px;border-radius:50%;background:white;border:none} input[type=range]::-moz-range-thumb{width:14px;height:14px;border:none;border-radius:50%;background:white}
+    .control-row{display:flex;justify-content:center;align-items:center;gap:16px;margin:10px 0 12px}.ctl,.playbig,.ambi,.sleep{display:grid;place-items:center;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:white}.ctl,.ambi,.sleep{width:42px;height:42px}.ctl svg,.ambi svg,.sleep svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.playbig{width:50px;height:50px;background:white;color:#0a1018;border:none}.playbig svg{width:18px;height:18px;fill:currentColor;stroke:none;margin-left:2px}
+    .soundline{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin-top:8px}.soundline label{font-size:12px;color:var(--muted)}
+    .menu-pop{position:absolute;right:12px;bottom:74px;width:210px;border:1px solid var(--line);background:rgba(8,12,18,.94);border-radius:18px;padding:8px;opacity:0;transform:translateY(8px) scale(.98);pointer-events:none;transition:.18s ease}.menu-pop.open{opacity:1;transform:none;pointer-events:auto}
+    .scene-item,.sleep-item{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px;border:none;border-radius:14px;background:transparent;color:var(--text);text-align:left}.scene-item small,.sleep-item small{color:var(--muted)}.scene-item:hover,.sleep-item:hover{background:rgba(255,255,255,.08)}
+    .bottom-dock{position:fixed;left:0;right:0;bottom:0;z-index:24;display:flex;flex-direction:column;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));transition:all .38s var(--ease);pointer-events:none}.bottom-dock>*{pointer-events:auto}
+    .mini-player{width:100%;display:none;border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:10px 12px;transition:transform .42s cubic-bezier(.22,.92,.28,1), opacity .28s ease, box-shadow .25s ease;background:rgba(18,22,30,.68);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 12px 34px rgba(0,0,0,.28);opacity:0;transform:translateY(18px) scale(.985)}.mini-player.show{display:flex;gap:10px;align-items:center;opacity:1;transform:translateY(0) scale(1)}.mini-player img{width:46px;height:46px;border-radius:14px;object-fit:cover}.mini-meta{min-width:0;flex:1}.mini-title{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini-actions{display:flex;gap:8px}.mini-actions .ctl{background:rgba(255,255,255,.06)}
+    .nav{width:100%;border:1px solid var(--line);border-radius:20px;padding:8px;display:flex;justify-content:space-around;transition:all .38s var(--ease)}.nav button{border:none;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px}.nav button.active{color:white}
+    .bottom-dock.compact{flex-direction:row;align-items:center;justify-content:flex-start;gap:8px}.bottom-dock.compact .nav{width:58px;min-width:58px;height:58px;border-radius:999px;padding:0;justify-content:center;align-items:center}.bottom-dock.compact .nav button{display:none}.bottom-dock.compact .nav button#tabHome{display:flex;font-size:0;gap:0}.bottom-dock.compact .nav button#tabHome span:last-child{display:none}.bottom-dock.compact .nav button#tabHome span:first-child{font-size:22px}.bottom-dock.compact .mini-player.show{display:flex;flex:1;height:58px;border-radius:999px;padding:6px 10px;align-items:center;margin:0;background:rgba(18,22,30,.72);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+    .learn{display:none;padding-top:12px;max-height:40vh;overflow:auto;scroll-behavior:auto;padding-bottom:18px}.learn.open{display:block}.ayah{padding:12px 12px 10px;border-bottom:1px solid rgba(255,255,255,.05);border-radius:14px;margin-bottom:6px;border:1px solid transparent}.ayah.active{background:transparent;border-color:transparent;box-shadow:none}.ayah-ar{font-size:22px;line-height:2.0;direction:rtl;text-align:right;color:#f5f7fb}.ayah-tr{font-size:14px;line-height:1.9;color:#d7e0ea;margin-top:8px}.word{opacity:1;transition:none;padding:0;border-radius:0}.word.active-word{opacity:1;color:#d7e0ea;background:transparent;box-shadow:none}.learn-toggle{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}.ghost{border:none;background:transparent;color:#d7b37c;font-weight:700}.ghost.secondary{color:#9ec9d6}.ghost.active{color:#f5f7fb}.badge{font-size:11px;color:var(--muted);padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+    .offline-note{font-size:12px;color:var(--muted);margin-top:6px}
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="home" class="screen"></div>
+
+  <div id="mixScreen" class="overlay">
+    <div class="overlay-header">
+      <img id="mixCover" src="/public/media/reciters/default.svg" alt="">
+      <div style="min-width:0;flex:1">
+        <div class="eyebrow">Mix playlist</div>
+        <div id="mixName" class="title" style="font-size:24px"></div>
+        <div id="mixInfo" class="sub"></div>
+        <div class="overlay-actions">
+          <button class="btn" id="mixPlay">Play</button>
+          <button class="btn secondary" id="mixClose">Close</button>
+        </div>
+      </div>
+    </div>
+    <div id="mixList" class="list"></div>
+  </div>
+
+  <div id="playlistScreen" class="overlay">
+    <div class="overlay-header">
+      <img id="playlistCover" src="/public/media/reciters/default.svg" alt="">
+      <div style="min-width:0;flex:1">
+        <div class="eyebrow">Reciter album</div>
+        <div id="playlistName" class="title" style="font-size:24px"></div>
+        <div id="playlistInfo" class="sub"></div>
+        <div class="overlay-actions">
+          <button class="btn" id="playlistPlay">Play</button>
+          <button class="btn secondary" id="playlistClose">Close</button>
+        </div>
+      </div>
+    </div>
+    <div id="playlistList" class="list"></div>
+  </div>
+
+  <div id="playerSheet" class="player-sheet">
+    <div class="player-wrap">
+      <div class="bgplain"></div>
+      <video id="bgVideo" class="bgvideo" playsinline muted loop preload="metadata"></video>
+      <div class="bgover"></div>
+      <div class="player-content">
+        <div id="dragHandle" class="drag"></div>
+        <div class="sheet-top">
+          <div><div class="small">Now playing</div><div id="sceneBadge" class="badge">No atmosphere</div></div>
+          <button id="playerHide" class="closex">⌄</button>
+        </div>
+        <div class="player-head">
+          <img id="playerCover" src="/public/media/reciters/default.svg" alt="">
+          <div style="min-width:0;flex:1">
+            <div id="playerTitle" class="player-title">Surah</div>
+            <div id="playerSub" class="player-sub">Reciter</div>
+            <div id="missingLocal" class="offline-note"></div>
+          </div>
+        </div>
+        <div class="progress-block">
+          <input id="progress" type="range" min="0" max="100" value="0">
+          <div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div>
+        </div>
+        <div class="control-row">
+          <button id="prevBtn" class="ctl" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M11 19L4 12l7-7"></path><path d="M20 19l-7-7 7-7"></path></svg></button>
+          <button id="playBtn" class="playbig" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg></button>
+          <button id="nextBtn" class="ctl" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M13 5l7 7-7 7"></path><path d="M4 5l7 7-7 7"></path></svg></button>
+          <div style="position:relative">
+            <button id="ambiBtn" class="ambi" aria-label="Atmosphere"><svg viewBox="0 0 24 24"><path d="M4 10a3 3 0 0 1 3-3h3l5-3v16l-5-3H7a3 3 0 0 1-3-3z"></path><path d="M18 9a4 4 0 0 1 0 6"></path></svg></button>
+            <div id="sceneMenu" class="menu-pop"></div>
+          </div>
+          <div style="position:relative">
+            <button id="sleepBtn" class="sleep" aria-label="Sleep"><svg viewBox="0 0 24 24"><path d="M18 14a6 6 0 1 1-8-8 7 7 0 0 0 8 8z"></path></svg></button>
+            <div id="sleepMenu" class="menu-pop"></div>
+          </div>
+        </div>
+        <div class="soundline" id="soundSettingsHeader"><label>Sound settings</label><span class="badge" id="soundSettingsState">Hidden</span></div>
+        <div id="soundSettingsPanel" style="display:none">
+          <div class="soundline"><label>Volume</label><input id="volumeRange" type="range" min="0" max="1" step="0.01" value="1"></div>
+          <div class="soundline"><label>Ambience</label><input id="ambienceRange" type="range" min="0" max="1" step="0.01" value="0.24"></div>
+        </div>
+        <div class="learn-toggle">
+          <button id="learnToggle" class="ghost">Learn</button>
+          <button id="soundSettingsToggle" class="ghost secondary">Sound settings</button>
+        </div>
+        <div id="learn" class="learn"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="bottomDock" class="bottom-dock">
+    <div id="miniPlayer" class="mini-player">
+      <img id="miniCover" src="/public/media/reciters/default.svg" alt="">
+      <div class="mini-meta">
+        <div id="miniTitle" class="mini-title"></div>
+        <div id="miniSub" class="mini-sub"></div>
+      </div>
+      <div class="mini-actions">
+        <button class="ctl" id="miniToggle" aria-label="Play pause"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"></path></svg></button>
+        <button class="ctl" id="miniOpen" aria-label="Open full player"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"></path></svg></button>
+        <button class="ctl" id="miniClose" aria-label="Dismiss mini player"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+    </div>
+    <div id="navBar" class="nav">
+      <button id="tabHome" class="active"><span>⌂</span><span>Home</span></button>
+      <button id="tabAlbums"><span>◫</span><span>Albums</span></button>
+      <button id="tabPlayer"><span>♪</span><span>Player</span></button>
+    </div>
+  </div>
+
+  <audio id="mainAudio" preload="metadata"></audio>
+  <audio id="noiseAudio" preload="metadata" loop></audio>
+</div>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+}
+
+const reciters = [
+  { id:'siratullo', name:'Siratullo Raupov', cover:'/public/media/reciters/siratullo.jpg', pattern:(n)=>`/public/media/recitations/siratullo/${String(n).padStart(3,'0')}.mp3`, info:'Offline local files only' },
+  { id:'sudais', name:'Abdul Rahman Al-Sudais', cover:'/public/media/reciters/sudais.jpg', pattern:(n)=>`/public/media/recitations/sudais/${String(n).padStart(3,'0')}.mp3`, info:'Offline local files only' },
+  { id:'muaiqly', name:'Maher Al-Muaiqly', cover:'/public/media/reciters/muaiqly.jpg', pattern:(n)=>`/public/media/recitations/muaiqly/${String(n).padStart(3,'0')}.mp3`, info:'Offline local files only' },
+  { id:'dosari', name:'Yasser Al-Dosari', cover:'/public/media/reciters/dosari.jpg', pattern:(n)=>`/public/media/recitations/dosari/${String(n).padStart(3,'0')}.mp3`, info:'Offline local files only' },
+  { id:'luhaidan', name:'Muhammad Al-Luhaidan', cover:'/public/media/reciters/luhaidan.jpg', pattern:(n)=>`/public/media/recitations/luhaidan/${String(n).padStart(3,'0')}.mp3`, info:'Offline local files only' },
+  { id:'shuraim', name:'Saud Al-Shuraim', cover:'/public/media/reciters/shuraim.jpg', pattern:(n)=>`/public/media/recitations/shuraim/${String(n).padStart(3,'0')}.mp3`, info:'Offline local files only' },
+  { id:'afasy', name:'Mishary Alafasy', cover:'/public/media/reciters/afasy.jpg', pattern:(n)=>`/public/media/recitations/afasy/${String(n).padStart(3,'0')}.mp3`, info:'Offline local files only' }
+];
+const scenes = [
+  { id:'none', name:'No atmosphere', icon:'○', video:'', noise:'' },
+  { id:'mountains', name:'Mountains', icon:'⛰', video:'/public/media/videos/mountains.mp4', noise:'' },
+  { id:'rain', name:'Rain', icon:'🌧', video:'/public/media/videos/rain.mp4', noise:'/public/media/noises/rain.mp3' },
+  { id:'sea', name:'Sea', icon:'🌊', video:'/public/media/videos/sea.mp4', noise:'/public/media/noises/sea.mp3' },
+  { id:'campfire', name:'Campfire', icon:'🔥', video:'/public/media/videos/campfire.mp4', noise:'/public/media/noises/campfire.mp3' },
+  { id:'planets', name:'Planets', icon:'🪐', video:'/public/media/videos/planets.mp4', noise:'' }
+];
+const mixes = {
+  sleep: {
+    name:'Sleep Mix',
+    cover:'/public/media/reciters/siratullo.jpg',
+    info:'Mixed reciters • calm surahs',
+    tracks:[{reciter:'siratullo', surah:67},{reciter:'muaiqly', surah:36},{reciter:'dosari', surah:55},{reciter:'sudais', surah:112},{reciter:'siratullo', surah:114}]
+  },
+  calm: {
+    name:'Calm Evening',
+    cover:'/public/media/reciters/muaiqly.jpg',
+    info:'Mixed reciters • soft evening recitations',
+    tracks:[{reciter:'muaiqly', surah:1},{reciter:'dosari', surah:18},{reciter:'sudais', surah:55},{reciter:'siratullo', surah:67}]
+  },
+  short: {
+    name:'Short Surahs',
+    cover:'/public/media/reciters/sudais.jpg',
+    info:'Mixed reciters • short daily recitations',
+    tracks:[{reciter:'sudais', surah:112},{reciter:'dosari', surah:113},{reciter:'siratullo', surah:114},{reciter:'muaiqly', surah:108}]
+  }
+};
+const names = ["Al-Fatihah","Al-Baqarah","Aal-Imran","An-Nisa","Al-Ma'idah","Al-An'am","Al-A'raf","Al-Anfal","At-Tawbah","Yunus","Hud","Yusuf","Ar-Ra'd","Ibrahim","Al-Hijr","An-Nahl","Al-Isra","Al-Kahf","Maryam","Taha","Al-Anbiya","Al-Hajj","Al-Mu’minun","An-Nur","Al-Furqan","Ash-Shu'ara","An-Naml","Al-Qasas","Al-Ankabut","Ar-Rum","Luqman","As-Sajdah","Al-Ahzab","Saba","Fatir","Ya-Sin","As-Saffat","Sad","Az-Zumar","Ghafir","Fussilat","Ash-Shura","Az-Zukhruf","Ad-Dukhan","Al-Jathiyah","Al-Ahqaf","Muhammad","Al-Fath","Al-Hujurat","Qaf","Adh-Dhariyat","At-Tur","An-Najm","Al-Qamar","Ar-Rahman","Al-Waqi'ah","Al-Hadid","Al-Mujadila","Al-Hashr","Al-Mumtahanah","As-Saff","Al-Jumu'ah","Al-Munafiqun","At-Taghabun","At-Talaq","At-Tahrim","Al-Mulk","Al-Qalam","Al-Haqqah","Al-Ma'arij","Nuh","Al-Jinn","Al-Muzzammil","Al-Muddaththir","Al-Qiyamah","Al-Insan","Al-Mursalat","An-Naba","An-Nazi'at","Abasa","At-Takwir","Al-Infitar","Al-Mutaffifin","Al-Inshiqaq","Al-Buruj","At-Tariq","Al-A'la","Al-Ghashiyah","Al-Fajr","Al-Balad","Ash-Shams","Al-Layl","Ad-Duhaa","Ash-Sharh","At-Tin","Al-Alaq","Al-Qadr","Al-Bayyinah","Az-Zalzalah","Al-Adiyat","Al-Qari'ah","At-Takathur","Al-Asr","Al-Humazah","Al-Fil","Quraysh","Al-Ma'un","Al-Kawthar","Al-Kafirun","An-Nasr","Al-Masad","Al-Ikhlas","Al-Falaq","An-Nas"];
+const surahs = Array.from({length:114}, (_,i)=>({id:i+1,title:names[i]||`Surah ${i+1}`,subtitle:'#'+String(i+1).padStart(3,'0')}));
+const allowedSiratullo = [1,16,19,36,40,42,43,44,45,46,47,48,49,50,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114];
+
+const state = { currentReciter: reciters[0], currentSurah: 1, currentScene: scenes[0], currentAyah: -1, playing: false, learnOpen: false, followReading: false, textOffset: 0, sleepTimer: null, activeMix:null, mixIndex:0 };
+const $ = (id)=>document.getElementById(id);
+const home = $('home'), playlistScreen = $('playlistScreen'), playlistList = $('playlistList'), mixScreen = $('mixScreen'), mixList = $('mixList'),
+      mainAudio = $('mainAudio'), noiseAudio = $('noiseAudio'), bgVideo = $('bgVideo'), learn = $('learn'),
+      bottomDock = $('bottomDock'), miniPlayer = $('miniPlayer');
+let touchStartY = 0, currentDragY = 0, homeSwipeTimes = [], albumTouchStartX=0, mixTouchStartX=0, draggingSheet = false, sheetStartTarget = null, sheetStartScrollTop = 0;
+
+function formatTime(sec){ if(!isFinite(sec)) return '0:00'; const m=Math.floor(sec/60), s=Math.floor(sec%60); return `${m}:${String(s).padStart(2,'0')}` }
+function getSequenceForCurrentReciter(){
+  return state.currentReciter.id === 'siratullo' ? allowedSiratullo : surahs.map(s => s.id);
+}
+function goToCurrentAyah(){
+  const active = document.getElementById(`ayah-${state.currentAyah}`);
+  if(active) active.scrollIntoView({block:'center', behavior:'smooth'});
+}
+function highlightAyah(){
+  const count = Number(learn.dataset.count || 0);
+  if(!count || !isFinite(mainAudio.duration) || !mainAudio.duration) return;
+  const idx = Math.min(count - 1, Math.max(0, Math.floor((mainAudio.currentTime / mainAudio.duration) * count)));
+  if(idx === state.currentAyah) return;
+  state.currentAyah = idx;
+}
+function highlightWords(){
+  return;
+}
+
+function openSheet(){
+  $('playerSheet').style.transform = '';
+  $('playerSheet').classList.add('open');
+  $('tabPlayer').classList.add('active');
+  if(mainAudio.src) miniPlayer.classList.remove('show');
+}
+function closeSheet(){
+  $('playerSheet').style.transform = '';
+  $('playerSheet').classList.remove('open');
+  $('tabPlayer').classList.remove('active');
+  if(mainAudio.src){ miniPlayer.classList.add('show') }
+}
+function collapseDock(){ bottomDock.classList.add('compact'); }
+function expandDock(){ bottomDock.classList.remove('compact'); }
+function updateMissingLocal(msg=''){ $('missingLocal').textContent = msg; }
+
+function renderHome(){
+  const recent = state.currentReciter;
+  home.innerHTML = `<div class="topbar"><h1>Home</h1><div class="chip">Nur Flow</div></div>
+  <div class="topcard"><img src="${recent.cover}" alt=""><div><div class="eyebrow">Recently listened</div><div class="title">${recent.name}</div><div class="sub">${recent.info}</div></div></div>
+  <div class="section-title"><h2>General</h2><span>Quick access</span></div>
+  <div class="general-grid">
+    <div class="section"><div class="eyebrow">Current surah</div><div class="title" style="font-size:18px">${names[state.currentSurah-1]}</div><div class="sub">${state.currentReciter.name}</div></div>
+    <button class="section" data-mix="sleep" style="text-align:left;color:inherit"><div class="eyebrow">For you</div><div class="title" style="font-size:18px">Sleep Mix</div><div class="sub">Mixed reciters • calm surahs</div></button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="section mix-card" data-mix="sleep"><div class="eyebrow">Mix</div><div class="title" style="font-size:16px">For Sleep</div><div class="sub">Open playlist</div></button>
+    <button class="section mix-card" data-mix="calm"><div class="eyebrow">Mix</div><div class="title" style="font-size:16px">Calm Evening</div><div class="sub">Open playlist</div></button>
+    <button class="section mix-card" data-mix="short"><div class="eyebrow">Mix</div><div class="title" style="font-size:16px">Short Surahs</div><div class="sub">Open playlist</div></button>
+  </div>
+  <div class="section-title"><h2>Reciter albums</h2><span>${reciters.length} available</span></div>
+  <div class="row">${reciters.map(r=>`<button class="album" data-reciter="${r.id}"><img src="${r.cover}" alt=""><div class="name">${r.name}</div><div class="desc">Local album</div></button>`).join('')}</div>`;
+  home.querySelectorAll('[data-reciter]').forEach(btn=>btn.onclick=()=>openPlaylist(btn.dataset.reciter));
+  home.querySelectorAll('[data-mix]').forEach(btn=>btn.onclick=()=>openMix(btn.dataset.mix));
+}
+function renderPlaylist(reciter){
+  $('playlistCover').src = reciter.cover; $('playlistName').textContent = reciter.name; $('playlistInfo').textContent = reciter.info;
+  const visibleSurahs = reciter.id === 'siratullo' ? surahs.filter(s => allowedSiratullo.includes(s.id)) : surahs;
+  playlistList.innerHTML = visibleSurahs.map(s=>`<button class="rowbtn" data-surah="${s.id}"><div class="num">${String(s.id).padStart(3,'0')}</div><div><div class="s-title">${s.title}</div><div class="s-sub">${s.subtitle}</div></div><div style="color:#9eabba">›</div></button>`).join('');
+  playlistList.querySelectorAll('[data-surah]').forEach(btn=>btn.onclick=()=>selectSurah(reciter, Number(btn.dataset.surah), true));
+}
+function renderMix(name){
+  const mix = mixes[name];
+  $('mixCover').src = mix.cover; $('mixName').textContent = mix.name; $('mixInfo').textContent = mix.info;
+  mixList.innerHTML = mix.tracks.map((t,i)=>{
+    const rec = reciters.find(r=>r.id===t.reciter) || reciters[0];
+    return `<button class="rowbtn" data-mixitem="${name}:${i}"><div class="num">${String(i+1).padStart(2,'0')}</div><div><div class="s-title">${names[t.surah-1]}</div><div class="s-sub">${rec.name}</div></div><div style="color:#9eabba">›</div></button>`;
+  }).join('');
+  mixList.querySelectorAll('[data-mixitem]').forEach(btn=>{
+    btn.onclick = ()=>{ const [mixName, idx] = btn.dataset.mixitem.split(':'); playMixItem(mixName, Number(idx)); };
+  });
+}
+function openPlaylist(id){ const rec = reciters.find(r=>r.id===id) || reciters[0]; state.currentReciter = rec; renderPlaylist(rec); playlistScreen.classList.add('open') }
+function closePlaylist(){ playlistScreen.classList.remove('open') }
+function openMix(name){ renderMix(name); mixScreen.classList.add('open'); }
+function closeMix(){ mixScreen.classList.remove('open') }
+function reciterUrl(reciter, surah){ return reciter.pattern(surah) }
+
+async function selectSurah(reciter, surah, autoplay=true){
+  state.currentReciter = reciter; state.currentSurah = surah; updatePlayerMeta(); loadLearnOffline(surah);
+  mainAudio.src = reciterUrl(reciter, surah); mainAudio.load();
+  if(autoplay){
+    try{
+      await mainAudio.play();
+      state.playing=true; syncPlayBtn(); noiseAudio.pause(); openSheet(); miniPlayer.classList.remove('show'); updateMissingLocal('');
+      const savedResumeRaw = localStorage.getItem('quranPlayerResume');
+      if(savedResumeRaw){
+        try{
+          const saved = JSON.parse(savedResumeRaw);
+          if(saved.reciter === reciter.id && Number(saved.surah) === Number(surah) && Number.isFinite(saved.time) && saved.time > 0){
+            const resumeOnce = () => { mainAudio.currentTime = Math.min(saved.time, Math.max(0, mainAudio.duration - 0.5)); mainAudio.removeEventListener('loadedmetadata', resumeOnce); };
+            mainAudio.addEventListener('loadedmetadata', resumeOnce);
+          }
+        }catch(e){}
+      }
+    }catch(e){
+      updateMissingLocal(`Missing local file: ${reciter.id}/${String(surah).padStart(3,'0')}.mp3`);
+      alert(`Локальный файл не найден: public/media/recitations/${reciter.id}/${String(surah).padStart(3,'0')}.mp3`);
+    }
+  }
+  closePlaylist(); renderHome();
+}
+function playMixItem(name, idx){
+  const mix = mixes[name]; if(!mix) return;
+  state.activeMix = name; state.mixIndex = idx;
+  const item = mix.tracks[idx]; const rec = reciters.find(r=>r.id===item.reciter) || reciters[0];
+  selectSurah(rec, item.surah, true); closeMix();
+}
+function updatePlayerMeta(){
+  $('playerCover').src=state.currentReciter.cover; $('playerTitle').textContent=names[state.currentSurah-1]; $('playerSub').textContent=state.currentReciter.name;
+  $('miniCover').src=state.currentReciter.cover; $('miniTitle').textContent=names[state.currentSurah-1]; $('miniSub').textContent=state.currentReciter.name;
+}
+function syncPlayBtn(){
+  const playSvg = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"></path></svg>';
+  const pauseSvg = '<svg viewBox="0 0 24 24"><path d="M8 5h3v14H8zM13 5h3v14h-3z"></path></svg>';
+  $('playBtn').innerHTML = state.playing ? pauseSvg : playSvg;
+  $('miniToggle').innerHTML = state.playing ? pauseSvg : playSvg;
+}
+async function loadLearnOffline(surah){
+  state.currentAyah = -1;
+  learn.innerHTML = '<div class="section"><div class="ayah-tr">Загрузка текста…</div></div>';
+  learn.dataset.count = 0;
+
+  try {
+    let page = 1;
+    let verses = [];
+    while (true) {
+      const url = `https://api.quran.com/api/v4/verses/by_chapter/${surah}?language=en&words=true&word_fields=text_uthmani%2Ctransliteration&fields=text_uthmani&per_page=50&page=${page}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (Array.isArray(data.verses)) verses = verses.concat(data.verses);
+      if (!data.pagination || !data.pagination.next_page) break;
+      page = data.pagination.next_page;
+    }
+
+    if (!verses.length) {
+      learn.innerHTML = '<div class="section"><div class="ayah-tr">Нет текста для этой суры</div></div>';
+      return;
+    }
+
+    learn.innerHTML = verses.map((v, i) => {
+      const words = (v.words || []).map((w) => w.transliteration?.text || w.text_uthmani || '').join(' ');
+      return `
+        <div class="ayah" id="ayah-${i}">
+          <div class="ayah-ar">${v.text_uthmani || ''}</div>
+          <div class="ayah-tr">${words}</div>
+        </div>
+      `;
+    }).join('');
+
+    learn.dataset.count = verses.length;
+    highlightAyah();
+  } catch (e) {
+    console.error('Learn API load error:', e);
+    learn.innerHTML = '<div class="section"><div class="ayah-tr">Ошибка загрузки текста через API</div></div>';
+    learn.dataset.count = 0;
+  }
+}
+function setScene(sceneId){
+  const scene=scenes.find(s=>s.id===sceneId)||scenes[0]; state.currentScene=scene; $('sceneBadge').textContent=scene.name;
+  if(scene.video){ bgVideo.src=scene.video; bgVideo.classList.add('show'); bgVideo.play().catch(()=>{}); }
+  else { bgVideo.pause(); bgVideo.removeAttribute('src'); bgVideo.load(); bgVideo.classList.remove('show'); }
+  noiseAudio.pause();
+  if(scene.noise){ noiseAudio.src=scene.noise; noiseAudio.load(); } else { noiseAudio.removeAttribute('src'); }
+}
+function startSelectedAmbience(){ if(!state.currentScene.noise) return; noiseAudio.volume=Number($('ambienceRange').value); noiseAudio.play().catch(()=>{}); }
+function togglePlay(){
+  if(!mainAudio.src){ selectSurah(state.currentReciter,state.currentSurah,true); return; }
+  if(mainAudio.paused){
+    mainAudio.play().then(()=>{ state.playing=true; syncPlayBtn(); openSheet(); miniPlayer.classList.remove('show'); }).catch(()=>alert('Missing local file for this surah.'));
+  } else { mainAudio.pause(); noiseAudio.pause(); state.playing=false; syncPlayBtn(); }
+}
+function nextSurah(){
+  state.activeMix = null; state.mixIndex = 0;
+  const seq = getSequenceForCurrentReciter();
+  let i = seq.indexOf(state.currentSurah);
+  if(i === -1) i = 0;
+  const next = seq[(i + 1) % seq.length];
+  selectSurah(state.currentReciter, next, true);
+}
+function prevSurah(){
+  state.activeMix = null; state.mixIndex = 0;
+  const seq = getSequenceForCurrentReciter();
+  let i = seq.indexOf(state.currentSurah);
+  if(i === -1) i = 0;
+  const prev = seq[(i - 1 + seq.length) % seq.length];
+  selectSurah(state.currentReciter, prev, true);
+}
+
+mainAudio.addEventListener('loadedmetadata', ()=>{ $('durTime').textContent=formatTime(mainAudio.duration) });
+mainAudio.addEventListener('timeupdate', ()=>{ $('curTime').textContent=formatTime(mainAudio.currentTime); $('progress').value=mainAudio.duration ? (mainAudio.currentTime/mainAudio.duration)*100 : 0; highlightAyah(); localStorage.setItem('quranPlayerResume', JSON.stringify({ reciter: state.currentReciter.id, surah: state.currentSurah, time: mainAudio.currentTime })); });
+mainAudio.addEventListener('ended', ()=>{
+  if(state.activeMix){
+    const mix = mixes[state.activeMix]; state.mixIndex += 1;
+    if(mix && state.mixIndex < mix.tracks.length){
+      const item = mix.tracks[state.mixIndex]; const rec = reciters.find(r=>r.id===item.reciter) || reciters[0];
+      selectSurah(rec, item.surah, true); return;
+    }
+    state.activeMix = null; state.mixIndex = 0;
+  }
+  nextSurah();
+});
+mainAudio.addEventListener('play', ()=>{ state.playing=true; syncPlayBtn(); });
+mainAudio.addEventListener('pause', ()=>{ state.playing=false; syncPlayBtn(); });
+mainAudio.addEventListener('error', ()=>{ updateMissingLocal(`Missing local file: ${state.currentReciter.id}/${String(state.currentSurah).padStart(3,'0')}.mp3`); });
+
+$('progress').addEventListener('input', e=>{ if(isFinite(mainAudio.duration)) mainAudio.currentTime=(Number(e.target.value)/100)*mainAudio.duration; });
+$('volumeRange').addEventListener('input', e=>{ mainAudio.volume=Number(e.target.value); });
+$('ambienceRange').addEventListener('input', e=>{ noiseAudio.volume=Number(e.target.value); });
+$('playBtn').onclick=togglePlay; $('miniToggle').onclick=(e)=>{ e.stopPropagation(); togglePlay(); }; $('nextBtn').onclick=nextSurah; $('prevBtn').onclick=prevSurah;
+$('miniOpen').onclick=(e)=>{ e.stopPropagation(); openSheet(); miniPlayer.classList.remove('show'); };
+$('miniClose').onclick=(e)=>{ e.stopPropagation(); mainAudio.pause(); noiseAudio.pause(); mainAudio.removeAttribute('src'); mainAudio.load(); miniPlayer.classList.remove('show'); };
+miniPlayer.onclick=()=>{ openSheet(); miniPlayer.classList.remove('show'); };
+$('playerHide').onclick=closeSheet; $('dragHandle').onclick=closeSheet;
+$('tabHome').onclick=()=>{ if(bottomDock.classList.contains('compact')){ expandDock(); return; } closePlaylist(); closeMix(); closeSheet(); home.scrollTo({top:0,behavior:'smooth'}) };
+$('tabAlbums').onclick=()=>openPlaylist(state.currentReciter.id);
+$('tabPlayer').onclick=()=> mainAudio.src ? openSheet() : openPlaylist(state.currentReciter.id);
+$('playlistClose').onclick=closePlaylist; $('playlistPlay').onclick=()=>selectSurah(state.currentReciter,1,true);
+$('mixClose').onclick=closeMix; $('mixPlay').onclick=()=>playMixItem('sleep', 0);
+$('learnToggle').onclick=()=>{ state.learnOpen=!state.learnOpen; learn.classList.toggle('open', state.learnOpen); };
+$('soundSettingsToggle').onclick=()=>{
+  const panel = $('soundSettingsPanel');
+  const open = panel.style.display !== 'none';
+  panel.style.display = open ? 'none' : 'block';
+  $('soundSettingsState').textContent = open ? 'Hidden' : 'Shown';
+};
+$('ambiBtn').onclick=()=>{ $('sleepMenu').classList.remove('open'); $('sceneMenu').classList.toggle('open'); };
+$('sleepBtn').onclick=()=>{ $('sceneMenu').classList.remove('open'); $('sleepMenu').classList.toggle('open'); };
+$('sceneMenu').innerHTML=scenes.map(s=>`<button class="scene-item" data-scene="${s.id}"><span>${s.icon} ${s.name}</span><small>${s.noise?'video + ambience':'plain'}</small></button>`).join('');
+$('sceneMenu').querySelectorAll('[data-scene]').forEach(btn=>btn.onclick=()=>{ setScene(btn.dataset.scene); if(state.currentScene.noise && state.playing) startSelectedAmbience(); $('sceneMenu').classList.remove('open'); });
+const sleepOptions=[10,20,30,45,60];
+$('sleepMenu').innerHTML=sleepOptions.map(m=>`<button class="sleep-item" data-sleep="${m}"><span>${m} min</span><small>stop playback</small></button>`).join('') + `<button class="sleep-item" data-sleep="0"><span>Off</span><small>disable timer</small></button>`;
+$('sleepMenu').querySelectorAll('[data-sleep]').forEach(btn=>btn.onclick=()=>{ const min=Number(btn.dataset.sleep); if(state.sleepTimer) clearTimeout(state.sleepTimer); if(min>0){ state.sleepTimer=setTimeout(()=>{ mainAudio.pause(); noiseAudio.pause(); state.playing=false; syncPlayBtn(); }, min*60000); } $('sleepMenu').classList.remove('open'); });
+
+function canStartSheetSwipe(target){
+  if(!target) return false;
+  if(target.closest('#learn')) return false;
+  if(target.closest('input, button, a, label, .menu-pop, .scene-item, .sleep-item')) return false;
+  if(target.closest('#soundSettingsPanel, #learnToggle, #soundSettingsToggle')) return false;
+  return true;
+}
+$('playerSheet').addEventListener('touchstart', e=>{
+  sheetStartTarget = e.target;
+  if(!canStartSheetSwipe(sheetStartTarget)){
+    draggingSheet = false;
+    return;
+  }
+  touchStartY = e.touches[0].clientY;
+  currentDragY = touchStartY;
+  sheetStartScrollTop = learn.scrollTop;
+  draggingSheet = true;
+  $('playerSheet').style.transition = 'none';
+}, { passive:true });
+$('playerSheet').addEventListener('touchmove', e=>{
+  if(!draggingSheet) return;
+  const touch = e.touches[0];
+  currentDragY = touch.clientY;
+  const deltaY = currentDragY - touchStartY;
+  if(deltaY <= 0){
+    $('playerSheet').style.transform = '';
+    return;
+  }
+  if(sheetStartTarget && sheetStartTarget.closest('#learn')) return;
+  if(state.learnOpen && learn.scrollTop !== sheetStartScrollTop) {
+    draggingSheet = false;
+    $('playerSheet').style.transform = '';
+    return;
+  }
+  if(deltaY > 8){
+    e.preventDefault();
+    $('playerSheet').style.transform = `translateY(${deltaY}px)`;
+  }
+}, { passive:false });
+$('playerSheet').addEventListener('touchend', e=>{
+  if(!draggingSheet) return;
+  draggingSheet = false;
+  $('playerSheet').style.transition = 'transform .52s cubic-bezier(.22,.92,.28,1)';
+  const delta = e.changedTouches[0].clientY - touchStartY;
+  $('playerSheet').style.transform = '';
+  if(delta > 120) closeSheet();
+  else openSheet();
+});
+
+home.addEventListener('touchstart', e=>{ touchStartY = e.touches[0].clientY; });
+home.addEventListener('touchend', e=>{
+  const delta = e.changedTouches[0].clientY - touchStartY;
+  if(delta > 80){
+    const now = Date.now(); homeSwipeTimes.push(now); homeSwipeTimes = homeSwipeTimes.filter(t => now - t < 700);
+    if(homeSwipeTimes.length >= 2){ collapseDock(); homeSwipeTimes = []; }
+  }
+});
+playlistScreen.addEventListener('touchstart', e=>{ albumTouchStartX = e.touches[0].clientX; });
+playlistScreen.addEventListener('touchend', e=>{ const deltaX = e.changedTouches[0].clientX - albumTouchStartX; if(deltaX > 80) closePlaylist(); });
+mixScreen.addEventListener('touchstart', e=>{ mixTouchStartX = e.touches[0].clientX; });
+mixScreen.addEventListener('touchend', e=>{ const deltaX = e.changedTouches[0].clientX - mixTouchStartX; if(deltaX > 80) closeMix(); });
+
+const savedResumeRaw = localStorage.getItem('quranPlayerResume');
+if(savedResumeRaw){
+  try{
+    const saved = JSON.parse(savedResumeRaw);
+    const rec = reciters.find(r => r.id === saved.reciter);
+    if(rec) state.currentReciter = rec;
+    if(saved.surah) state.currentSurah = saved.surah;
+  }catch(e){}
+}
+renderHome(); updatePlayerMeta(); setScene('none'); loadLearnOffline(state.currentSurah); syncPlayBtn();
+</script>
+</body>
+</html>
